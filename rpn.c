@@ -68,6 +68,38 @@ calcGCD (rpnNum_t num1, rpnNum_t num2)
 	return a;
 }	
 
+/* Reduce the number to its simplified form where the numerator and denominator have no common factors */
+void
+simplify (rpnNum_t *N)
+{
+	long long unsigned int a;
+	long long unsigned int b;
+	long long unsigned int temp;
+	long long unsigned int gcd;
+	
+	if ((N->numer == 0) || (N->numer == 1)) {
+		return;
+	}
+	
+	a = N->numer;
+	b = N->denom;
+	
+	while (b != 0) {
+		temp = b;
+		b = a % b;
+		a = temp;
+	}
+	
+	if (a == 1) {
+		return;
+	}
+	
+	else {
+		N->numer /= a;
+		N->denom /= a;
+	}
+}
+
 /* Add the two numbers at the top of the stack and store the result at the top of the stack */
 void
 addNums (rpnNum_t *stack, int *stackPointer)
@@ -120,26 +152,9 @@ addNums (rpnNum_t *stack, int *stackPointer)
 	if (stack[stackPtr].numer == 0) {
 		stack[stackPtr].sign = 1;
 	}
+	
+	simplify (&stack[stackPtr]);
 
-	*stackPointer = stackPtr;
-}
-
-#if 0
-/* Subtract the two numbers at the top of the stack */
-void
-subNums (rpnNum_t *stack, int *stackPointer)
-{
-	double diff;
-	int stackPtr = *stackPointer;
-
-	diff = stack[stackPtr - 1] - stack[stackPtr];
-
-	/* Clear the top of the stack and decrement the stack pointer */
-	stack[stackPtr] = 0x00;
-	stackPtr--;
-
-	/* Now store the sum at the new top of the stack */
-	stack[stackPtr] = diff;
 	*stackPointer = stackPtr;
 }
 
@@ -147,17 +162,26 @@ subNums (rpnNum_t *stack, int *stackPointer)
 void
 multNums (rpnNum_t *stack, int *stackPointer)
 {
-	double prod;
+	long long unsigned int numProd;
+	long long unsigned int denomProd;
+	int prodSign;
 	int stackPtr = *stackPointer;
+	
+	numProd = stack[stackPtr].numer * stack[stackPtr - 1].numer;
+	denomProd = stack[stackPtr].denom * stack[stackPtr - 1].denom;
+	prodSign = stack[stackPtr].sign * stack[stackPtr - 1].sign;
 
-	prod = stack[stackPtr - 1] * stack[stackPtr];
+	/* Now store the product at the new top of the stack */
+	stack[stackPtr].numer = numProd;
+	stack[stackPtr].denom = denomProd;
+	stack[stackPtr].sign = prodSign;
+	
+	if (stack[stackPtr].numer == 0) {
+		stack[stackPtr].sign = 1;
+	}
+	
+	simplify (&stack[stackPtr]);
 
-	/* Clear the top of the stack and decrement the stack pointer */
-	stack[stackPtr] = 0x00;
-	stackPtr--;
-
-	/* Now store the sum at the new top of the stack */
-	stack[stackPtr] = prod;
 	*stackPointer = stackPtr;
 }
 
@@ -165,22 +189,26 @@ multNums (rpnNum_t *stack, int *stackPointer)
 void
 divNums (rpnNum_t *stack, int *stackPointer)
 {
-	double quot;
+	long long unsigned int numProd;
+	long long unsigned int denomProd;
+	int prodSign;
 	int stackPtr = *stackPointer;
+	
+	numProd = stack[stackPtr - 1].numer * stack[stackPtr].denom;
+	denomProd = stack[stackPtr - 1].denom * stack[stackPtr].numer;
+	prodSign = stack[stackPtr].sign * stack[stackPtr - 1].sign;
 
-	if (stack[stackPtr] == 0) {
-		fprintf (stderr, "ERROR:  Divide by zero error.\n");
-		return;
+	/* Now store the product at the new top of the stack */
+	stack[stackPtr].numer = numProd;
+	stack[stackPtr].denom = denomProd;
+	stack[stackPtr].sign = prodSign;
+	
+	if (stack[stackPtr].numer == 0) {
+		stack[stackPtr].sign = 1;
 	}
+	
+	simplify (&stack[stackPtr]);
 
-	quot = stack[stackPtr - 1] / stack[stackPtr];
-
-	/* Clear the top of the stack and decrement the stack pointer */
-	stack[stackPtr] = 0x00;
-	stackPtr--;
-
-	/* Now store the sum at the new top of the stack */
-	stack[stackPtr] = quot;
 	*stackPointer = stackPtr;
 }
 
@@ -203,7 +231,6 @@ expNums (rpnNum_t *stack, int *stackPointer)
 	stack[stackPtr] = res;
 	*stackPointer = stackPtr;
 }
-#endif
 
 /* Print the stack from top to bottom */
 void
@@ -281,7 +308,7 @@ main ()
 
 			continue;
 		}
-#if 0
+
 		/* If a '*' was entered then multiply the top two numbers on the stack */
 		else if (number[0] == 0x2a) {
 			if (stackPtr <= 0) {
@@ -372,7 +399,6 @@ main ()
 
 			continue;
 		}
-#endif
 
 		/* If an 'e' was entered then use the number at the top of the stack
 		 * as the exponent of the natural base (2.71) */
@@ -520,6 +546,8 @@ main ()
 			else if (number[0] == 0x5F) {
 				stack[stackPtr].sign = -1;
 			}
+			
+			simplify (&stack[stackPtr]);
 		}
 		
 		/* Otherwise we have a floating point number */
@@ -557,6 +585,8 @@ main ()
 			else if ((number[0] >= 0x30) && (number[0] <= 0x39)) {
 				stack[stackPtr].numer += (number[0] - 0x30) * pow (10, powTen);
 			}
+			
+			simplify (&stack[stackPtr]);
 		}
 	}
 
