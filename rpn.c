@@ -3,6 +3,15 @@
 #include <string.h>
 #include <math.h>
 
+#define max(x,y) x >= y ? 1 : 2
+
+typedef struct
+{
+	long long unsigned int numer;
+	long long unsigned int denom;
+	int sign;
+} rpnNum_t;
+
 enum
 Sizes
 {
@@ -11,27 +20,119 @@ Sizes
 	REGISTERS = 10
 };
 
+/* Initialize all stack elements to 0/1 */
+void
+initStack (rpnNum_t *stack)
+{
+	int i;
+	
+	for (i = 0; i < STACK_LENGTH; i++) {
+		stack[i].numer = 0;
+		stack[i].denom = 1;
+		stack[i].sign = 1;
+	}
+}
+
+/* Initialize all registers to 0/1 */
+void
+initRegisters (rpnNum_t *registers)
+{
+	int i;
+	
+	for (i = 0; i < REGISTERS; i++) {
+		registers[i].numer = 0;
+		registers[i].denom = 1;
+		registers[i].sign = 1;
+	}
+}
+
+/* Calculate the least common denominator for the two numbers */
+long long unsigned int
+calcGCD (rpnNum_t num1, rpnNum_t num2)
+{
+	long long unsigned int a;
+	long long unsigned int b;
+	long long unsigned int temp;
+	long long unsigned int lcm;
+	
+	a = num1.denom;
+	b = num2.denom;
+
+	/* Calculate the GCD of the two denominators */
+	while (b != 0) {
+		temp = b;
+		b = a % b;
+		a = temp;
+	}
+
+	/* Now a contains the GCD.
+	 * To calculate the LCM we divide the product of the
+	 * denominators by the GCD */
+	lcm = (num1.denom * num2.denom) / a;
+	
+	return lcm;
+}
+
 /* Add the two numbers at the top of the stack and store the result at the top of the stack */
 void
-addNums (double *stack, int *stackPointer)
+addNums (rpnNum_t *stack, int *stackPointer)
 {
-	double sum;
 	int stackPtr = *stackPointer;
+	long long unsigned int sum;
+	long long unsigned int lcm;
+	int sumSign;
+	
+	lcm = calcGCD (stack[stackPtr], stack[stackPtr - 1]);
+	lcm = (stack[stackPtr].denom * stack[stackPtr - 1].denom) / lcm;
 
-	sum = stack[stackPtr - 1] + stack[stackPtr];
+	/* Set both numbers to have the common denominator */
+	stack[stackPtr].numer = stack[stackPtr].numer * (lcm / stack[stackPtr].denom);
+	stack[stackPtr - 1].numer = stack[stackPtr - 1].numer * (lcm / stack[stackPtr - 1].denom);		
+	
+	/* Now add the numerators */
+	
+	/* If the two numbers are the same sign then just add them and use the same sign */
+	if (stack[stackPtr].sign == stack[stackPtr - 1].sign) {
+		sum = stack[stackPtr].numer + stack[stackPtr - 1].numer;		
+		sumSign = stack[stackPtr].sign;
+	}
+	
+	/* Otherwise the signs are different so we need to subtract
+	 * and use the sign of the bigger number */
+	else {
+		if (stack[stackPtr].numer >= stack[stackPtr - 1].numer) {
+			sum = stack[stackPtr].numer - stack[stackPtr - 1].numer;
+			sumSign = stack[stackPtr].sign;
+		}
 
+		else {
+			sum = stack[stackPtr - 1].numer - stack[stackPtr].numer;
+			sumSign = stack[stackPtr - 1].sign;
+		}	
+	}
+	
 	/* Clear the top of the stack and decrement the stack pointer */
-	stack[stackPtr] = 0x00;
+	stack[stackPtr].numer = 0;
+	stack[stackPtr].denom = 1;
+	stack[stackPtr].sign = 1;
 	stackPtr--;
 
 	/* Now store the sum at the new top of the stack */
-	stack[stackPtr] = sum;
+	stack[stackPtr].numer = sum;
+	stack[stackPtr].denom = lcm;
+	stack[stackPtr].sign = sumSign;
+	
+	if (stack[stackPtr].numer == 0) {
+		stack[stackPtr].sign = 1;
+	}
+
 	*stackPointer = stackPtr;
 }
 
+#if 0
 /* Subtract the two numbers at the top of the stack */
 void
-subNums (double *stack, int *stackPointer)
+subNums (rpnNum_t *stack, int *stackPointer)
 {
 	double diff;
 	int stackPtr = *stackPointer;
@@ -49,7 +150,7 @@ subNums (double *stack, int *stackPointer)
 
 /* Multiply the two numbers at the top of the stack */
 void
-multNums (double *stack, int *stackPointer)
+multNums (rpnNum_t *stack, int *stackPointer)
 {
 	double prod;
 	int stackPtr = *stackPointer;
@@ -67,7 +168,7 @@ multNums (double *stack, int *stackPointer)
 
 /* Divide the two numbers at the top of the stack */
 void
-divNums (double *stack, int *stackPointer)
+divNums (rpnNum_t *stack, int *stackPointer)
 {
 	double quot;
 	int stackPtr = *stackPointer;
@@ -88,10 +189,11 @@ divNums (double *stack, int *stackPointer)
 	*stackPointer = stackPtr;
 }
 
+#if 0
 /* Use the number at the top of the stack as the exponent and the next number
  * as the base */
 void
-expNums (double *stack, int *stackPointer)
+expNums (rpnNum_t *stack, int *stackPointer)
 {
 	double res;
 	int stackPtr = *stackPointer;
@@ -106,17 +208,19 @@ expNums (double *stack, int *stackPointer)
 	stack[stackPtr] = res;
 	*stackPointer = stackPtr;
 }
- 
+#endif
+
 /* Print the stack from top to bottom */
 void
-printFullStack (double *stack, int stackPtr)
+printFullStack (rpnNum_t *stack, int stackPtr)
 {
 	int i;
 
 	for (i = stackPtr; i >= 0; i--) {
-		printf ("%e\n", stack[i]);
+		printf ("%g\n", stack[i]);
 	}
 }
+#endif
 
 int
 main ()
@@ -124,13 +228,18 @@ main ()
 	unsigned char number[NUMBER_SIZE]; /* The number is entered as a string */
 	unsigned char *indexPtr; /* Stores the returned pointer from strchr */
 	int index; /* Index of the decimal point in the number */
-	double fullNumber; /* Number after parsing from string */
-	double stack[STACK_LENGTH] = {0x00}; /* The stack */
-	double registers[REGISTERS] = {0x00}; /* The registers */
+	long long unsigned int fullNumber; /* Number after parsing from string */
+	int fullNumberSign;
+	rpnNum_t stack[STACK_LENGTH]; /* The stack */
+	rpnNum_t registers[REGISTERS]; /* The registers */
 	int regNum; /* The register being accessed */
 	int stackPtr = -1; /* Holds the index to the number at the top of the stack */
 	int length; /* The number of digits in the number that was just entered */
 	int i; /* Loop counter */
+	long long unsigned int powTen;
+	
+	initStack (stack);
+	initRegisters (registers);
 
 	while (number[0] != 0x71) {
 		memset (number, 0x00, NUMBER_SIZE);
@@ -171,12 +280,13 @@ main ()
 				stack[stackPtr - 1] = fullNumber;
 				stackPtr--; */
 
-				subNums (stack, &stackPtr);
+				stack[stackPtr].sign *= -1;
+				addNums (stack, &stackPtr);
 			}
 
 			continue;
 		}
-
+#if 0
 		/* If a '*' was entered then multiply the top two numbers on the stack */
 		else if (number[0] == 0x2a) {
 			if (stackPtr <= 0) {
@@ -211,6 +321,7 @@ main ()
 			continue;
 		}
 
+#if 0
 		/* If a '^' was entered then use the second number on the stack as the base
 		 * and raise it to the top number on the stack */
 		else if (number[0] == 0x5e) {
@@ -266,6 +377,7 @@ main ()
 
 			continue;
 		}
+#endif
 
 		/* If an 'e' was entered then use the number at the top of the stack
 		 * as the exponent of the natural base (2.71) */
@@ -291,14 +403,14 @@ main ()
 
 			continue;
 		}
-
+#endif
 		/* If a 'p' was entered then print the number at the top of the stack */
 		else if (number[0] == 0x70) {
 			if (stackPtr == -1) {
 				fprintf (stderr, "Stack is empty.\n");
 			}
 			else {
-				printf ("%e\n", stack[stackPtr]);
+				printf ("%g\n", stack[stackPtr].sign * (double)stack[stackPtr].numer / (double)stack[stackPtr].denom);
 			}
 
 			continue;
@@ -306,11 +418,11 @@ main ()
 
 		/* If a 'c' was entered then clear the stack and reset the stack pointer */
 		else if (number[0] == 0x63) {
-			memset (stack, 0x00, STACK_LENGTH);
+			initStack (stack);
 			stackPtr = -1;
 			continue;
 		}
-
+#if 0
 		/* If a 'P' was entered then pop the number at the top of the stack */
 		else if (number[0] == 0x50) {
 			stack[stackPtr] = 0x00;
@@ -333,8 +445,14 @@ main ()
 
 					/* Pop the number from the top of the stack
 					 * and store it in the register */
-					registers[regNum] = stack[stackPtr];
-					stack[stackPtr] = 0x00;
+					registers[regNum].numer = stack[stackPtr].numer;
+					registers[regNum].denom = stack[stackPrt].denom;
+					registers[regNum].sign = stack[stackPrt].sign;
+					
+					/* Clear the top of the stack */
+					stack[stackPtr].numer = 0;
+					stack[stackPrt].denom = 1;
+					stack[stackPrt].sign = 1;
 					stackPtr--;
 				}
 			}
@@ -374,7 +492,7 @@ main ()
 
 			continue;
 		}
-
+#endif
 		/* Remove the trailing newline from the number string.
 		 * indexPtr holds the address of the first newline,
 		 * which is at the end of the line */
@@ -384,135 +502,66 @@ main ()
 		/* Parse the number from a string of bytes to double precision.
 		 * Start by finding the index of the decimal point */
 		indexPtr = strchr (number, 0x2e);
+		
+		/* Calculate the length of the number */
+		length = strlen (number);
 
 		/* If strchr returns a null pointer then the number is an integer */
 		if (indexPtr == 0x00) {
-			/* Calculate the length of the number */
-			length = strlen (number);
-
-			/* Reset the number to zero */
-			fullNumber = 0;
-
-			/* If an underscore was entered then the number should be negative */
-			if (number[0] == 0x5f) {
-				/* Now loop through the digits and combine them into one number */
-				for (i = length - 1; i >= 1; i--) {
-					/* Check if the digit is a valid character */
-					if (number[i] < 0x30 || number[i] > 0x39) {
-						fprintf (stderr, "ERROR:  Invalid entry.\n");
-						break;
-					}
-
-					/* Convert the digit from ascii to decimal */
-					number[i] -= 0x30;
-					fullNumber += (double)number[i] * pow (10, (length - 1) - i);
-				}
-
-				fullNumber *= -1;
-			}
-
-			/* Otherwise the number is positive */
-			else {
-				/* Loop through the digits and combine them into one number */
-				for (i = length - 1; i >= 0; i--) {
-					/* Check if the digit is a valid character */
-					if (number[i] < 0x30 || number[i] > 0x39) {
-						fprintf (stderr, "ERROR:  Invalid entry.\n");
-						break;
-					}
-
-					/* Convert each digit from ascii to decimal */
-					number[i] -= 0x30;
-					fullNumber += (double)number[i] * pow (10, (length - 1) - i);
-				}
-			}
-
-			/* Push the number onto the stack and increment the stack pointer */
+			powTen = 0;
 			stackPtr++;
-			stack[stackPtr] = fullNumber;
+			
+			for (i = length - 1; i > 0; i--) {
+				stack[stackPtr].numer += (number[i] - 0x30) * pow (10, powTen);
+				powTen++;
+			}
+			
+			/* If the first character is a number then add it as the most significant digit to the number */
+			if ((number[0] >= 0x30) && (number[0] <= 0x39)) {
+				stack[stackPtr].numer += (number[0] - 0x30) * pow (10, powTen);
+			}
+			
+			/* If the first character is an underscore (negative sign) then set the sign of the number accordingly */
+			else if (number[0] == 0x5F) {
+				stack[stackPtr].sign = -1;
+			}
 		}
-
-		/* Otherwise the number is a floating point number */
+		
+		/* Otherwise we have a floating point number */
 		else {
-			/* Get the location of the decimal point
-			 * indexPtr is a pointer (holds the address to)
-			 * the decimal point and number is a pointer
-			 * to the leading digit in the number.
-			 * Subtracting them will result in the
-			 * index in the array where the decimal point is. */
-			index = (int)(indexPtr - number);
-
-			/* Calculate the number of digits in the number */
-			length = strlen (number);
-
-			/* Reset the number to zero */
-			fullNumber = 0;
-
-			/* If an underscore was entered then the number should be negative */
-			if (number[0] == 0x5f) {
-				/* First loop through the integer part of the number
-				 * That is, the part of the number to the left of the decimal point */
-				for (i = index - 1; i >= 1; i--) {
-					/* Check if the digit is a valid character */
-					if (number[i] < 0x30 || number[i] > 0x39) {
-						fprintf (stderr, "ERROR:  Invalid entry.\n");
-						break;
-					}
-
-					/* Convert each digit from ascii to decimal */
-					number[i] -= 0x30;
-					fullNumber += (double)number[i] * pow (10, (index - 1) - i);
-				}
-	
-				/* Now loop through the decimal part of the number */
-				for (i = index + 1; i < length; i++) {
-					/* Check if the digit is a valid character */
-					if (number[i] < 0x30 || number[i] > 0x39) {
-						fprintf (stderr, "ERROR:  Invalid entry.\n");
-						break;
-					}
-
-					/* Convert each digit from ascii to decimal */
-					number[i] -= 0x30;
-					fullNumber += (double)number[i] / pow (10, i - index);
-				}
-	
-				fullNumber *= -1;
-			}
-
-			/* Otherwise the number is positive */
-			else {
-				/* First loop through the integer part of the number
-				 * That is, the part of the number to the left of the decimal point */
-				for (i = index - 1; i >= 0; i--) {
-					/* Check if the digit is a valid character */
-					if (number[i] < 0x30 || number[i] > 0x39) {
-						fprintf (stderr, "ERROR:  Invalid entry.\n");
-						break;
-					}
-
-					/* Convert each digit from ascii to decimal */
-					number[i] -= 0x30;
-					fullNumber += (double)number[i] * pow (10, (index - 1) - i);
-				}
-	
-				/* Now loop through the decimal part of the number */
-				for (i = index + 1; i < length; i++) {
-					/* Check if the digit is a valid character */
-					if (number[i] < 0x30 || number[i] > 0x39) {
-						fprintf (stderr, "ERROR:  Invalid entry.\n");
-						break;
-					}
-
-					/* Convert each digit from ascii to decimal */
-					number[i] -= 0x30;
-					fullNumber += (double)number[i] / pow (10, i - index);
-				}
-			}
-
-			/* Push the number onto the stack and increment the stack pointer */
+			/* Get the location of the decimal point in the number
+			 * Since strchr returns a pointer to the location of the
+			 * decimal point, we can do some basic pointer arithmetic
+			 * to find its index */
+			index = (indexPtr - number);
+			
+			powTen = 0;
 			stackPtr++;
-			stack[stackPtr] = fullNumber;
+			
+			for (i = length - 1; i > 0; i--) {
+				/* Skip the decimal point if it's found */
+				if (number[i] == 0x2E) {
+					continue;
+				}
+				
+				stack[stackPtr].numer += (number[i] - 0x30) * pow (10, powTen);
+				
+				if (i > index) {
+					stack[stackPtr].denom *= 10;
+				}
+				
+				powTen++;
+			}
+			
+			/* If the first character is a negative sign (underscore) then set the sign accordingly */
+			if (number[0] == 0x5F) {
+				stack[stackPtr].sign = -1;
+			}
+			
+			/* Otherwise if the first character is a number then add it as the most significant digit */
+			else if ((number[0] >= 0x30) && (number[0] <= 0x39)) {
+				stack[stackPtr].numer += (number[0] - 0x30) * pow (10, powTen);
+			}
 		}
 	}
 
