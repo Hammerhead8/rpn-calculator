@@ -6,7 +6,7 @@ This version of the program is meant to be an improvement over the original by
 treating all numbers as rationals until they are to be printed to the terminal.
 
 # Features
-* Basic arithmetic operations (add, subtract)
+* Basic arithmetic operations (add, subtract, multiply, divide)
 * Handles both integers and floating point numbers
 * Ten Registers, numbered 0-9
 * Only depends on the C standard math library
