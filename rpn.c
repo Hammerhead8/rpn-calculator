@@ -46,7 +46,7 @@ initRegisters (rpnNum_t *registers)
 	}
 }
 
-/* Calculate the least common denominator for the two numbers */
+/* Calculate the greatest common devisor for the two numbers */
 long long unsigned int
 calcGCD (rpnNum_t num1, rpnNum_t num2)
 {
@@ -64,14 +64,9 @@ calcGCD (rpnNum_t num1, rpnNum_t num2)
 		b = a % b;
 		a = temp;
 	}
-
-	/* Now a contains the GCD.
-	 * To calculate the LCM we divide the product of the
-	 * denominators by the GCD */
-	lcm = (num1.denom * num2.denom) / a;
 	
-	return lcm;
-}
+	return a;
+}	
 
 /* Add the two numbers at the top of the stack and store the result at the top of the stack */
 void
