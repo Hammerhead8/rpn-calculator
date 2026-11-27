@@ -2,11 +2,11 @@
 A basic reverse polish notation calculator. It is similar to GNU dc with a few
 extra operations added that I use quite often.
 
+This version of the program is meant to be an improvement over the original by
+treating all numbers as rationals until they are to be printed to the terminal.
+
 # Features
-* Basic arithmetic operations (add, subtract, multiply, divide, and exponent)
-* Logarithms (both natural and base 10)
-* Exponentials (e^x)
-* Square root
+* Basic arithmetic operations (add, subtract)
 * Handles both integers and floating point numbers
 * Ten Registers, numbered 0-9
 * Only depends on the C standard math library
