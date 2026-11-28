@@ -171,6 +171,12 @@ multNums (rpnNum_t *stack, int *stackPointer)
 	denomProd = stack[stackPtr].denom * stack[stackPtr - 1].denom;
 	prodSign = stack[stackPtr].sign * stack[stackPtr - 1].sign;
 
+	/* Clear the top of the stack and decrement the stack pointer */
+	stack[stackPtr].numer = 0;
+	stack[stackPtr].denom = 1;
+	stack[stackPtr].sign = 1;
+	stackPtr--;
+
 	/* Now store the product at the new top of the stack */
 	stack[stackPtr].numer = numProd;
 	stack[stackPtr].denom = denomProd;
@@ -197,6 +203,12 @@ divNums (rpnNum_t *stack, int *stackPointer)
 	numProd = stack[stackPtr - 1].numer * stack[stackPtr].denom;
 	denomProd = stack[stackPtr - 1].denom * stack[stackPtr].numer;
 	prodSign = stack[stackPtr].sign * stack[stackPtr - 1].sign;
+
+	/* Clear the top of the stack and decrement the stack pointer */	
+	stack[stackPtr].numer = 0;
+	stack[stackPtr].denom = 1;
+	stack[stackPtr].sign = 1;
+	stackPtr--;
 
 	/* Now store the product at the new top of the stack */
 	stack[stackPtr].numer = numProd;
@@ -427,7 +439,7 @@ main ()
 
 			continue;
 		}
-
+#endif
 		/* If a 'f' was entered then print the entire stack */
 		else if (number[0] == 0x66) {
 			if (stackPtr == -1) {
@@ -439,7 +451,7 @@ main ()
 
 			continue;
 		}
-#endif
+
 		/* If a 'p' was entered then print the number at the top of the stack */
 		else if (number[0] == 0x70) {
 			if (stackPtr == -1) {
