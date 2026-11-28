@@ -259,18 +259,17 @@ expNums (rpnNum_t *stack, int *stackPointer)
 
 	*stackPointer = stackPtr;
 }
-#if 0
+
 /* Print the stack from top to bottom */
 void
 printFullStack (rpnNum_t *stack, int stackPtr)
 {
 	int i;
 
-	for (i = stackPtr; i >= 0; i--) {
-		printf ("%g\n", stack[i]);
+	for (i = stackPtr - 1; i >= 0; i--) {
+		printf ("%g\n", stack[i].sign * (double)stack[i].numer / (double)stack[i].denom);;
 	}
 }
-#endif
 
 int
 main ()
