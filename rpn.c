@@ -212,26 +212,42 @@ divNums (rpnNum_t *stack, int *stackPointer)
 	*stackPointer = stackPtr;
 }
 
-#if 0
 /* Use the number at the top of the stack as the exponent and the next number
  * as the base */
 void
 expNums (rpnNum_t *stack, int *stackPointer)
 {
-	double res;
-	int stackPtr = *stackPointer;
+	long long unsigned int temp;
+	int stackPtr;
+	
+	stackPtr = *stackPointer;
 
-	res = pow (stack[stackPtr - 1], stack[stackPtr]);
+	/* Check if the denominator of the exponent is anything other than 1
+	 * If so then print an error message and return without doing anything.
+	 * This behavior matches that of bc */
+	if (stack[stackPtr].denom != 1) {
+		fprintf (stderr, "ERROR:  exponent must be an integer\n");
+		return;
+	}
+	
+	stack[stackPtr - 1].numer = pow (stack[stackPtr - 1].numer, stack[stackPtr].numer);
+	stack[stackPtr - 1].denom = pow (stack[stackPtr - 1].denom, stack[stackPtr].numer);
 
-	/* Clear the top of the stack and decrement the stack pointer */
-	stack[stackPtr] = 0x00;
+	/* If the exponent is negative then invert the result */
+	if (stack[stackPtr].sign == -1) {
+		temp = stack[stackPtr].numer;
+		stack[stackPtr].numer = stack[stackPtr].denom;
+		stack[stackPtr].denom = temp;
+	}
+	
+	stack[stackPtr].numer = 0;
+	stack[stackPtr].denom = 1;
+	stack[stackPtr].sign = 1;
 	stackPtr--;
 
-	/* Now store the sum at the new top of the stack */
-	stack[stackPtr] = res;
 	*stackPointer = stackPtr;
 }
-
+#if 0
 /* Print the stack from top to bottom */
 void
 printFullStack (rpnNum_t *stack, int stackPtr)
@@ -343,7 +359,6 @@ main ()
 			continue;
 		}
 
-#if 0
 		/* If a '^' was entered then use the second number on the stack as the base
 		 * and raise it to the top number on the stack */
 		else if (number[0] == 0x5e) {
@@ -361,7 +376,7 @@ main ()
 
 			continue;
 		}
-
+#if 0
 		/* If a 'l' was entered then calculate the natural log of the number
 		 * at the top of the stack */
 		else if (number[0] == 0x6c) {
